@@ -1,0 +1,358 @@
+# ==============================================================================
+# RISC-V Architectural Parameter Extraction — Results
+# ==============================================================================
+# Sources:    RISC-V Privileged Specification
+#               - §19.3.1 (challenge snippet)          snippets/snippet_19_3_1.txt
+#               - §2.1 challenge excerpt (5 sentences) snippets/snippet_2_1.txt
+#               - §2.1 full section prose (linked doc) snippets/snippet_2_1_full.txt
+# Extracted:  Final prompt (challenge snippets) — Claude Opus 4.6 (Thinking)
+#             Revision B  (full §2.1 section)   — Fable 5 via Claude Code
+# Date:       2026-07-17
+# Policy:     Implementation-variable parameters ONLY
+# Checked:    tools/validate.py verifies every evidence quote is verbatim in
+#             its source_file and every enum field holds an allowed value.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Snippet 1: Privileged Specification §19.3.1 — Cache Management Operations
+# ------------------------------------------------------------------------------
+
+parameters:
+
+  - name: cache_block_size
+    description: >-
+      The size of a cache block, representing a contiguous, naturally aligned
+      power-of-two (NAPOT) range of memory locations.
+    spec_section: "19.3.1"
+    source_file: snippets/snippet_19_3_1.txt
+    type: integer
+    scope: global
+    confidence: high
+    constraints:
+      - "Must represent a power-of-two (NAPOT) range"
+      - "Must be naturally aligned"
+      - "Shall be uniform throughout the system (in the initial set of CMO extensions)"
+      - "Discoverable by software via the execution environment"
+    signal_phrase: "implementation-specific"
+    evidence: >-
+      The capacity and organization of a cache and the size of a cache block
+      are both implementation-specific, and the execution environment provides
+      software a means to discover information about the caches and cache
+      blocks in a system.
+
+  - name: cache_capacity
+    description: >-
+      The total storage capacity of a cache.
+    spec_section: "19.3.1"
+    source_file: snippets/snippet_19_3_1.txt
+    type: integer
+    scope: per-cache
+    confidence: high
+    constraints:
+      - "Discoverable by software via the execution environment"
+    signal_phrase: "implementation-specific"
+    evidence: >-
+      The capacity and organization of a cache and the size of a cache block
+      are both implementation-specific, and the execution environment provides
+      software a means to discover information about the caches and cache
+      blocks in a system.
+
+  - name: cache_organization
+    description: >-
+      The organization of a cache.
+    spec_section: "19.3.1"
+    source_file: snippets/snippet_19_3_1.txt
+    type: string
+    scope: per-cache
+    confidence: high
+    constraints:
+      - "Discoverable by software via the execution environment"
+    signal_phrase: "implementation-specific"
+    evidence: >-
+      The capacity and organization of a cache and the size of a cache block
+      are both implementation-specific, and the execution environment provides
+      software a means to discover information about the caches and cache
+      blocks in a system.
+
+# ------------------------------------------------------------------------------
+# Snippet 2: Privileged Specification §2.1 — CSR Address Space
+# (challenge excerpt: the five sentences supplied in the challenge statement)
+# ------------------------------------------------------------------------------
+# This excerpt defines fixed architectural constants and conventional encoding
+# rules. It contains no implementation-variable parameters.
+#
+# Justification:
+#   - "12-bit encoding space" is a fixed ISA constant, not an implementation choice.
+#   - "up to 4,096 CSRs" is derived from the fixed 12-bit width (2^12 = 4096).
+#   - "By convention" describes a standard encoding scheme, not an implementation
+#     choice. The convention is not flagged by the challenge's signal words
+#     (implementation-specific, optional, may, might, should).
+#   - Bit-field definitions (csr[11:10], csr[9:8]) describe fixed encoding rules.
+#
+# No parameters extracted from this excerpt.
+#
+# Positive control: the same section's FULL prose (below) yields 13 parameters,
+# demonstrating that the empty result here reflects the excerpt's content, not
+# an extraction blind spot around CSR material.
+# ------------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------------
+# Snippet 3: Privileged Specification §2.1 — full section prose
+# (the docs.riscv.org page linked from the excerpt's "address mapping" reference;
+#  extracted with prompts/final_prompt_rev_b.md)
+# ------------------------------------------------------------------------------
+
+  - name: privileged_architecture_feature_set
+    description: >-
+      Which privileged instructions beyond the Zicsr extension are required
+      depends on the privileged-architecture feature set.
+    spec_section: "2.1"
+    source_file: snippets/snippet_2_1_full.txt
+    type: set
+    scope: global
+    confidence: medium
+    constraints:
+      - "The privileged architecture requires the Zicsr extension"
+    signal_phrase: "depends on"
+    evidence: >-
+      The privileged architecture requires the Zicsr extension; which other
+      privileged instructions are required depends on the
+      privileged-architecture feature set.
+
+  - name: additional_csrs
+    description: >-
+      An implementation may contain additional CSRs beyond the unprivileged
+      state described in Volume I, accessible by some subset of the privilege
+      levels.
+    spec_section: "2.1"
+    source_file: snippets/snippet_2_1_full.txt
+    type: set
+    scope: global
+    confidence: high
+    constraints:
+      - "Accessible by some subset of the privilege levels using the CSR instructions described in Volume I"
+      - "CSRs associated with one privilege level are also accessible at all higher privilege levels"
+    signal_phrase: "may"
+    evidence: >-
+      an implementation may contain additional CSRs, accessible by some subset
+      of the privilege levels using the CSR instructions described in Volume I
+
+  - name: csr_write_side_effects
+    description: >-
+      Whether a standard CSR has side effects on writes; standard CSRs do not
+      have side effects on reads.
+    spec_section: "2.1"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: per-csr
+    confidence: medium
+    constraints:
+      - "Standard CSRs do not have side effects on reads"
+    signal_phrase: "may"
+    evidence: >-
+      Standard CSRs do not have side effects on reads but may have side
+      effects on writes.
+
+  - name: csr_access_interception
+    description: >-
+      Whether a more-privileged level may trap otherwise permitted CSR accesses
+      by a less-privileged level so the accesses can be intercepted.
+    spec_section: "2.1.1"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: global
+    confidence: high
+    constraints:
+      - "This change should be transparent to the less-privileged software"
+    signal_phrase: "might"
+    evidence: >-
+      Implementations might allow a more-privileged level to trap otherwise
+      permitted CSR accesses by a less-privileged level to allow these
+      accesses to be intercepted.
+
+  - name: machine_mode_debug_csr_access_behavior
+    description: >-
+      Behavior on machine-mode access to the debug-mode-only CSRs 0x7B0-0x7BF;
+      implementations should raise illegal-instruction exceptions.
+    spec_section: "2.1.1"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: global
+    confidence: high
+    constraints:
+      - "CSRs 0x7B0-0x7BF are only visible to debug mode"
+      - "Recommended behavior is to raise an illegal-instruction exception"
+    signal_phrase: "should"
+    evidence: >-
+      Implementations should raise illegal-instruction exceptions on
+      machine-mode access to the latter set of registers.
+
+  - name: implemented_csr_subset
+    description: >-
+      Which of the allocated CSRs are present; not all registers are required
+      on all implementations.
+    spec_section: "2.1.2"
+    source_file: snippets/snippet_2_1_full.txt
+    type: set
+    scope: global
+    confidence: medium
+    constraints: []
+    signal_phrase: "not all registers are required"
+    evidence: >-
+      Note that not all registers are required on all implementations.
+
+  - name: wlrl_illegal_write_exception
+    description: >-
+      Whether an illegal-instruction exception is raised when an instruction
+      attempts to write a non-supported value to a WLRL field.
+    spec_section: "2.1.3.2"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: per-field
+    confidence: high
+    constraints: []
+    signal_phrase: "permitted but not required"
+    evidence: >-
+      Implementations are permitted but not required to raise an
+      illegal-instruction exception if an instruction attempts to write a
+      non-supported value to a WLRL field.
+
+  - name: wlrl_read_value_after_illegal_write
+    description: >-
+      The bit pattern returned when a WLRL field is read after the last write
+      was of an illegal value.
+    spec_section: "2.1.3.2"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: per-field
+    confidence: high
+    constraints:
+      - "The value returned should deterministically depend on the illegal written value and the value of the field prior to the write"
+    signal_phrase: "can"
+    evidence: >-
+      Implementations can return arbitrary bit patterns on the read of a WLRL
+      field when the last write was of an illegal value, but the value
+      returned should deterministically depend on the illegal written value
+      and the value of the field prior to the write.
+
+  - name: wlrl_state_bits
+    description: >-
+      The number of state bits implemented for a WLRL field; implementations
+      need only implement enough state bits to differentiate between the
+      supported values.
+    spec_section: "2.1.3.2"
+    source_file: snippets/snippet_2_1_full.txt
+    type: integer
+    scope: per-field
+    confidence: medium
+    constraints:
+      - "Must always return the complete specified bit-encoding of any supported value when read"
+    signal_phrase: "need only"
+    evidence: >-
+      Hardware implementations need only implement enough state bits to
+      differentiate between the supported values, but must always return the
+      complete specified bit-encoding of any supported value when read.
+
+  - name: warl_field_supported_values
+    description: >-
+      The range of supported values of a WARL field, which is only defined for
+      a subset of bit encodings but allows any value to be written.
+    spec_section: "2.1.3.3"
+    source_file: snippets/snippet_2_1_full.txt
+    type: set
+    scope: per-field
+    confidence: medium
+    constraints:
+      - "A legal value must be returned whenever read"
+      - "Implementations will not raise an exception on writes of unsupported values"
+      - "Discoverable by attempting to write a desired setting then reading to see if the value was retained"
+    signal_phrase: "can be determined by attempting to write"
+    evidence: >-
+      Assuming that writing the CSR has no other side effects, the range of
+      supported values can be determined by attempting to write a desired
+      setting then reading to see if the value was retained.
+
+  - name: warl_read_value_after_illegal_write
+    description: >-
+      The legal value returned when a WARL field is read after the last write
+      was of an illegal value.
+    spec_section: "2.1.3.3"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: per-field
+    confidence: high
+    constraints:
+      - "The legal value returned should deterministically depend on the illegal written value and the architectural state of the hart"
+    signal_phrase: "can"
+    evidence: >-
+      Implementations can return any legal value on the read of a WARL field
+      when the last write was of an illegal value, but the legal value
+      returned should deterministically depend on the illegal written value
+      and the architectural state of the hart.
+
+  - name: csr_field_value_after_legal_set_change
+    description: >-
+      The value a CSR field takes when a write to another CSR changes the
+      field's set of legal values; the field immediately gets an UNSPECIFIED
+      value from among its new legal values.
+    spec_section: "2.1.4"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: per-field
+    confidence: high
+    constraints:
+      - "The value must be from among the field's new legal values"
+      - "If the field is defined as an alias of another CSR field when writable, the new value is not UNSPECIFIED but reflects the existing value of its alias"
+      - "The change is not a write to the affected CSR and does not trigger side effects"
+    signal_phrase: "UNSPECIFIED"
+    evidence: >-
+      the second CSR's field immediately gets an UNSPECIFIED value from among
+      its new legal values
+
+  - name: rv64_high_half_csr_access_behavior
+    description: >-
+      The behavior of an attempt to access a standard high-half CSR on RV64,
+      where the addresses are reserved; typically raises an illegal-instruction
+      exception.
+    spec_section: "2.1.7"
+    source_file: snippets/snippet_2_1_full.txt
+    type: behavior
+    scope: global
+    confidence: medium
+    constraints:
+      - "For RV64 (when XLEN=64), the addresses of all standard high-half CSRs are reserved"
+    signal_phrase: "typically"
+    evidence: >-
+      so an attempt to access a high-half CSR typically raises an
+      illegal-instruction exception
+
+# ------------------------------------------------------------------------------
+# Rejected candidates — full §2.1 section
+# (documented per the precision-over-recall policy; see report.md §9.3)
+# ------------------------------------------------------------------------------
+#   - wpri_software_read_behavior ("Software should ignore the values read...")
+#       REJECTED by SUBJECT RULE: "should" constrains software, not the
+#       implementation. This sentence is the motivating example for the rule.
+#   - wpri_unfurnished_field_value ("implementations that do not furnish these
+#       fields must make them read-only zero")
+#       REJECTED: conditional mandate. Whether the field is furnished is
+#       governed by future standard definitions, and the required value
+#       (read-only zero) is fixed.
+#   - implicit_csr_read_value (§2.1.5)
+#       REJECTED: mandated to equal the value of an explicit read ("Unless
+#       otherwise specified" defers to other spec text, not to the implementer).
+#   - csr_width_modulation_algorithm (§2.1.6)
+#       REJECTED: the algorithm is fully specified; no implementation freedom.
+#   - high_half_csr_naming ("a corresponding 32-bit high-half CSR is usually
+#       defined with the same name")
+#       REJECTED: specification drafting convention, not hardware freedom.
+#   - read_only_bits_in_rw_csrs ("A read/write register might also contain
+#       some bits that are read-only")
+#       REJECTED (folded): per-bit writability freedom is expressed through the
+#       WARL/WLRL field definitions already extracted; the "writes ignored"
+#       behavior is mandated.
+#   - csr_trap_exception_type ("raise illegal-instruction exceptions or ...
+#       virtual-instruction exceptions")
+#       REJECTED: the choice between the two is determined by rules in Trap
+#       Cause Codes, not left to the implementer here.
+# ------------------------------------------------------------------------------
